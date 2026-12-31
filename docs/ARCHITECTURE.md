@@ -17,7 +17,7 @@ flowchart LR
   subgraph Server["ASP.NET Core server"]
     EP[API endpoint<br/>controller or minimal API] --> NEG[Content negotiation<br/>Accept header]
     NEG --> FMT[CcfOutputFormatter<br/>or CcfResult]
-    FMT --> REG[ISchemaRegistry<br/>build, hash, cache]
+    FMT --> REG[ICcfSchemaRegistry<br/>build, hash, cache]
     FMT --> ENC[CcfEncoder<br/>plain / dictionary per column]
     SEP[Schema endpoint<br/>GET /ccf/schemas/:id] --> REG
   end
@@ -61,7 +61,7 @@ app.MapCcfSchemas();                        // GET /ccf/schemas/{id}
 | Service | Lifetime | Role |
 | --- | --- | --- |
 | `IOptions<CcfOptions>` | singleton | Threshold, limits, path prefix, dev query override; bindable from `appsettings.json` section `Ccf`, validated on start |
-| `ISchemaRegistry` | singleton | `(Type, naming policy) → CcfSchema` cache and `id → CcfSchema` index, thread-safe (`ConcurrentDictionary`) |
+| `ICcfSchemaRegistry` | singleton | `(Type, naming policy) → CcfSchema` cache and `id → CcfSchema` index, thread-safe (`ConcurrentDictionary`) |
 | `CcfEncoder` | singleton | The encoder of the MVC path; stateless, thread-safe (an internal twin serves the minimal-API path, see 3.3) |
 | `CcfOutputFormatter` | added to `MvcOptions.OutputFormatters` | MVC controllers get CCF through normal negotiation |
 | `OutputFormatterSelector` | singleton, replaced | Decorates MVC's `DefaultOutputFormatterSelector` (see 3.2) |
@@ -77,7 +77,7 @@ It is not a hosted/background service: nothing runs unless a request asks for CC
 
 **MVC.** MVC ignores an `Accept` header containing `*/*`, so CCF wraps the selector: `CcfOutputFormatterSelector` applies the rule above first (honouring `[Produces]`/`ObjectResult.ContentTypes`, and falling back to `MvcOptions.OutputFormatters` when the result carries no formatters of its own) and otherwise delegates to MVC unchanged. `CcfOutputFormatter : OutputFormatter` (supported media type `application/vnd.ccf`):
 
-1. `CanWriteResult`: true only when the offered media type is `application/vnd.ccf`, the rule above agrees, the value is not null and `ISchemaRegistry.TryGetSchema(objectType)` succeeds. It never claims a response without an explicit offer, so wildcard or absent `Accept` stays JSON, and it is registered after the built-in formatters.
+1. `CanWriteResult`: true only when the offered media type is `application/vnd.ccf`, the rule above agrees, the value is not null and `ICcfSchemaRegistry.TryGetSchema(objectType)` succeeds. It never claims a response without an explicit offer, so wildcard or absent `Accept` stays JSON, and it is registered after the built-in formatters.
 2. Materialize a lazy `IEnumerable<T>` response **once** into a list (arrays and `IList` are used as they are), so an LINQ or EF query is never executed twice.
 3. Encode the whole payload into a pooled buffer.
 4. On `CcfEncodeException`: log a warning with the schema id and reason, then write the *materialized* value as JSON through the first registered JSON `TextOutputFormatter` (headers have not been sent yet).
@@ -95,7 +95,7 @@ It is not a hosted/background service: nothing runs unless a request asks for CC
 
 ### 3.4 Schema endpoint
 
-`MapCcfSchemas()` maps `GET {prefix}/{id:regex(^[0-9a-f]{{8}}$)}` to the registry. Returns the canonical JSON with the immutable cache header (SPEC §2.4), 404 for unknown ids. Schemas are registered lazily the first time a type is encoded; `ISchemaRegistry.Register<T>()` lets apps pre-register types at startup so the endpoint knows them before the first request (important when several server instances run behind a load balancer).
+`MapCcfSchemas()` maps `GET {prefix}/{id:regex(^[0-9a-f]{{8}}$)}` to the registry. Returns the canonical JSON with the immutable cache header (SPEC §2.4), 404 for unknown ids. Schemas are registered lazily the first time a type is encoded; `ICcfSchemaRegistry.Register<T>()` lets apps pre-register types at startup so the endpoint knows them before the first request (important when several server instances run behind a load balancer).
 
 ### 3.5 Observability
 
@@ -158,7 +158,7 @@ If any reachable member is unsupported, the whole response type is unsupported a
 1. Send `Accept: application/vnd.ccf; features=d, application/json;q=0.5` (plain `application/vnd.ccf, application/json;q=0.5` when the client cannot read dictionaries).
 2. If the response `Content-Type` is not CCF → parse as JSON (fallback is normal, not an error). An empty body or `204` is a `null` result.
 3. If CCF → read the schema id from bytes 4–7; get the schema from the cache, or fetch `GET {prefix}/{id}` once (concurrent requests for the same id share one fetch), verify that the returned text hashes to the id **and** is in canonical form, cache it. The schema URL is built from the origin of the request; a schema that ends up on another origin (redirect) is refused (SPEC §2.4). A cache read is verified again, so a corrupted persistent cache is ignored and refetched.
-4. Decode. On a CCF format error or a failed schema fetch (HTTP error, network error, unknown id, hash mismatch, invalid schema) → log it and **repeat the original request once with `Accept: application/json`**. Only requests that are safe to repeat (GET, HEAD, or explicitly marked idempotent; never a streamed body) are retried; otherwise the error surfaces. A failed fetch is not remembered: the next request tries again. Errors that are not CCF failures are never retried: an HTTP error status, a usage error such as a target type that cannot receive the schema (.NET `InvalidOperationException`), or the `RangeError` of `int64: "number"`.
+4. Decode. On a CCF format error or a failed schema fetch (HTTP error, network error, unknown id, hash mismatch, invalid schema), or in .NET a target type that cannot receive the schema (`CcfTypeMismatchException`) → log it and **repeat the original request once with `Accept: application/json`**. Only requests that are safe to repeat (GET, HEAD, or explicitly marked idempotent; never a streamed body) are retried; otherwise the error surfaces. A failed fetch is not remembered: the next request tries again. Errors that are not CCF failures are never retried: an HTTP error status, a usage error such as a relative URI without a base address, or the `RangeError` of `int64: "number"`.
 5. Schema cache: in memory by default; pluggable for persistent storage (IndexedDB in browsers, disk on .NET). Entries never expire (the id is a content hash). A failing cache never fails a request.
 
 ### 6.2 .NET client (`Acanthus.Ccf.Client`)
@@ -167,7 +167,7 @@ If any reachable member is unsupported, the whole response type is unsupported a
 - `HttpClient.GetFromCcfAsync<T>(string uri, CancellationToken)` mirrors `GetFromJsonAsync<T>` and uses one default `CcfClient` per `HttpClient`; create a `CcfClient` for custom options.
 - `CcfClientOptions`: `Features`, `SchemaPathPrefix`, `SchemaCache` (`ICcfSchemaCache`, async `GetAsync`/`SetAsync`, default `InMemoryCcfSchemaCache`), `JsonSerializerOptions` (JSON path and the naming policy used to match properties; default web defaults), `Limits`, `IsIdempotent`. Logging goes through an optional `ILogger<CcfClient>` constructor argument (DI when registered, `NullLogger` otherwise).
 - Failures to obtain a schema are `CcfSchemaFetchException` (client-side, not a format error); an error status is `HttpRequestException`.
-- Decodes into `T` by matching schema field names to properties with the same naming rules as the server (§5.2). Schema fields with no matching property are skipped (block length); properties with no matching field keep their default. Matching is by exact JSON name first, then case-insensitively. Narrowing into a smaller CLR type is range-checked (`ValueOutOfRange`). A CLR type that cannot receive the schema (incompatible property type, abstract type, several rows into a single object) raises `InvalidOperationException`: a usage error, not a format error. Datetimes outside the .NET `DateTime` range (years 1–9999) are rejected by the .NET decoder with `ValueOutOfRange`.
+- Decodes into `T` by matching schema field names to properties with the same naming rules as the server (§5.2). Schema fields with no matching property are skipped (block length); properties with no matching field keep their default. Matching is by exact JSON name first, then case-insensitively. Narrowing into a smaller CLR type is range-checked (`ValueOutOfRange`). A CLR type that cannot receive the schema (incompatible property type, abstract type, several rows into a single object) raises `CcfTypeMismatchException` (an `InvalidOperationException`), whose `Field` is the full path of the field at fault: the payload is fine, so it is not a format error. The same goes for an enum member the CLR enum lacks and for a custom `JsonConverter` on the type or a property. `CcfClient` treats it like a CCF failure and asks for JSON (§6.1), which can often fill such a type. Datetimes outside the .NET `DateTime` range (years 1–9999) are rejected by the .NET decoder with `ValueOutOfRange`.
 - Decimals decode exactly to `decimal`; datetimes to `DateTimeOffset` (offset 0) or `DateTime` (Kind Utc).
 
 ### 6.3 TypeScript client (`@acanthus/ccf-client`)
@@ -222,6 +222,7 @@ flowchart LR
 | Encode failure (bad decimal, null in non-nullable, limit) | Server | Formatter writes JSON from the same buffer-before-send design |
 | Schema fetch fails or hash mismatch | Client | Repeat the request with `Accept: application/json` |
 | Decoder throws a CCF format error | Client | Same retry |
+| Target type cannot receive the schema (.NET) | Client | Same retry; the warning names the field |
 
 ## 8. Security
 
@@ -258,7 +259,7 @@ Consequences for rollout: opt in per endpoint, prefer endpoints with repetitive 
 ## 10. Operating and releasing
 
 - Enabling CCF on an API: `docs/GUIDE.md`. Metrics, dashboards and alerts: `docs/OBSERVABILITY.md`. Versioning and compatibility rules: `docs/VERSIONING.md`.
-- Packages (version 0.1.0-preview.3, MIT license; the NuGet packages are published by `.github/workflows/release.yml` on a version tag, the npm packages are published by hand, see `docs/VERSIONING.md`): NuGet `Acanthus.Ccf.Core`, `Acanthus.Ccf.AspNetCore`, `Acanthus.Ccf.Client`, `Acanthus.Ccf.Scalar` (assemblies and namespaces match, except that `Acanthus.Ccf.Core` uses the namespace `Acanthus.Ccf`: `Acanthus.Ccf.AspNetCore`, `Acanthus.Ccf.Client`, `Acanthus.Ccf.Scalar`); npm `@acanthus/ccf-client` and `@acanthus/ccf-typegen` (the CLI command is `acanthus-ccf-typegen`). Type names keep the format's name (`CcfEncoder`, `AddCcf`, `createCcfClient`), and runtime names stay `ccf` (configuration section and meter `Ccf`, `ccf.*` metrics, `x-ccf-*` headers, `/ccf/...` routes). The npm scope is lower case because npm rejects capitals in new package names. Symbol packages (`.snupkg`) carry Source Link; CI sets `ContinuousIntegrationBuild`.
+- Packages (version 0.1.0, `net10.0` and `net11.0`, MIT license; the NuGet packages are published by `.github/workflows/release.yml` on a version tag, the npm packages are published by hand, see `docs/VERSIONING.md`): NuGet `Acanthus.Ccf.Core`, `Acanthus.Ccf.AspNetCore`, `Acanthus.Ccf.Client`, `Acanthus.Ccf.Scalar` (assemblies and namespaces match, except that `Acanthus.Ccf.Core` uses the namespace `Acanthus.Ccf`: `Acanthus.Ccf.AspNetCore`, `Acanthus.Ccf.Client`, `Acanthus.Ccf.Scalar`); npm `@acanthus/ccf-client` and `@acanthus/ccf-typegen` (the CLI command is `acanthus-ccf-typegen`). Type names keep the format's name (`CcfEncoder`, `AddCcf`, `createCcfClient`), and runtime names stay `ccf` (configuration section and meter `Ccf`, `ccf.*` metrics, `x-ccf-*` headers, `/ccf/...` routes). The npm scope is lower case because npm rejects capitals in new package names. Symbol packages (`.snupkg`) carry Source Link; CI sets `ContinuousIntegrationBuild`.
 
 ## 11. Future
 

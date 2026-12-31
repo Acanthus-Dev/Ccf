@@ -1,6 +1,6 @@
 # Wider framework support: what it would take
 
-Status: **investigation only, nothing is implemented.** The packages target `net10.0`. The findings come from trial builds of the source on 2026-12-23 (SDK 10.0.116) in a throwaway copy, not from reading documentation.
+Status: **decided on 2026-12-31** (DECISIONS #20): the packages target `net10.0` and `net11.0`. The options below were investigated and not taken; when this was written the packages targeted `net10.0` only. The findings come from trial builds of the source on 2026-12-23 (SDK 10.0.116) in a throwaway copy, not from reading documentation.
 
 ## Short answer
 
@@ -85,6 +85,6 @@ Found by reading the source, because Core has to compile first: `HttpRequestMess
 2. Move the differences into one `Compat` file, so that the net10.0 code stays as it is.
 3. Require byte-identical results on the golden vectors before the first preview.
 
-## Decision needed
+## Decision
 
-Choose one: stay on net10.0 only (recommended until users ask), add net8.0 for Core, Client and AspNetCore, or plan a netstandard2.0 client.
+net10.0 and net11.0 (owner, 2026-12-31). net8.0 and a netstandard2.0 client wait until users ask for them.

@@ -154,6 +154,8 @@ _Exit check passed (2026-10-20): .NET and TypeScript decoders both pass all 15 v
 
 - [x] Rename to **`Acanthus.Ccf.*`** (owner decision, DECISIONS #18, 2026-12-23): NuGet `Acanthus.Ccf.Core`, `Acanthus.Ccf.AspNetCore`, `Acanthus.Ccf.Client`, `Acanthus.Ccf.Scalar`; npm `@acanthus/ccf-client`, `@acanthus/ccf-typegen`, CLI `acanthus-ccf-typegen`; assemblies, namespaces and project folders. Unchanged: `Acanthus.sln`, the repository, type names, runtime names, `docs/SPEC.md`, `test-vectors/`. Earlier entries in this file keep the names of their time.
 
+- [x] Release 0.1.0 preparation (owner request, 2026-12-31): `net11.0` added next to `net10.0`, with all .NET tests on both (DECISIONS #20); JSON fallback and `CcfTypeMismatchException` when a model cannot receive the schema (#21); `ICcfSchemaRegistry` (#22); versions, READMEs and changelog for a release without a pre-release suffix; `SECURITY.md`. After publishing: set `PackageValidationBaselineVersion` to 0.1.0.
+
 **Exit:** packages publishable; rollout guide reviewed by the project owner.
 
 ## Future — Mobile (not in current scope)
@@ -196,7 +198,7 @@ Kept as decided earlier in phase 3: TS decimals default to `number` (`decimal: "
 
 Smaller choices kept from phase 2: runtime collection types (LINQ iterators, `HashSet<T>`) are served through `IEnumerable<T>`; schema 404s carry no cache header (the id may be registered later).
 
-### Decisions taken in phase 1 that go beyond SPEC §14 (please confirm or overrule)
+### Decisions taken in phase 1 that go beyond SPEC §14 (confirmed by the owner, 2026-12-31)
 
 None of these changes the wire format; each is a point the spec leaves open.
 
@@ -204,8 +206,8 @@ None of these changes the wire format; each is a point the spec leaves open.
 2. **Enum members (§3.1).** Enum `values` must be unique identifiers; duplicates or non-identifiers are rejected as invalid schemas.
 3. **Empty field lists (§3.1).** The root `fields` array needs at least one field, like child lists.
 4. **Datetime range (§6.5).** Resolved: now SPEC §14.8 (see phase 3 decisions).
-5. **Datetime truncation (§6.5).** Sub-millisecond ticks are floored (toward −∞), so 1969-12-31T23:59:59.9999999Z encodes as −1 ms.
+5. **Datetime truncation (§6.5).** Sub-millisecond ticks are floored (toward −∞), so 1969-12-31T23:59:59.9999999Z encodes as −1 ms. Kept for 0.1.0: SPEC §6.5 fixes whole milliseconds, so finer precision would need a new format feature.
 6. **Unsigned decimals (§3.1, §6.4).** A decoder rejects an unsigned decimal whose stored value is negative (including a negative running delta) or above int64 with `ValueOutOfRange`.
 7. **Header flag D (§8).** The decoder does not verify that flag `D` is set whenever a dictionary column exists; no error code is defined for it.
-8. **Typed decode usage errors.** `CcfDecoder.Decode<T>` raises `InvalidOperationException` (not a `CcfFormatException`) when `T` cannot receive the schema, so clients do not mistake it for a bad payload and retry as JSON.
+8. **Typed decode usage errors.** `CcfDecoder.Decode<T>` raises `InvalidOperationException` (not a `CcfFormatException`) when `T` cannot receive the schema, so clients do not mistake it for a bad payload and retry as JSON. **Changed for 0.1.0** (DECISIONS #21): it is `CcfTypeMismatchException`, a subclass, and the .NET client does retry as JSON.
 9. **Inapplicable keys given as `false` (§14.3).** Rejected too (e.g. `"delta": false` on a string), since the spec says inapplicable keys are rejected, not dropped.

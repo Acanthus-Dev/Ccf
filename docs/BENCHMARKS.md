@@ -38,7 +38,7 @@ A shared VM is noisy, so read the ratios and not small differences. The runs wer
 
 ## Reproduce
 
-.NET 10 SDK, from the `dotnet/` folder. The timed runs take about 50 minutes here.
+.NET 11 SDK with the .NET 10 runtime (the benchmarks run on .NET 10), from the `dotnet/` folder. The timed runs take about 50 minutes here.
 
 ```bash
 B="dotnet run -c Release --project benchmarks/Acanthus.Ccf.Benchmarks --"

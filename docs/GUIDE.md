@@ -5,7 +5,7 @@ CCF is an optimisation, never a dependency. JSON remains the default; a client g
 ## 1. Before you start
 
 - Measure first. CCF pays off on tables whose columns repeat, are numeric or are small (`docs/BENCHMARKS.md`: dictionary-mode decode 1.9x–5.8x faster than System.Text.Json source-gen in .NET across the four 500 and 5,000-row sets, and 11%–13% of the raw JSON size on repetitive data). It does **not** help payloads dominated by long, mostly unique strings (`docs/BENCHMARKS.md`, "When not to use CCF"): compress CCF responses there, or keep those endpoints on JSON.
-- Packages (MIT license): NuGet `Acanthus.Ccf.AspNetCore` on the server (it brings `Acanthus.Ccf.Core`), `Acanthus.Ccf.Client` for .NET callers, npm `@acanthus/ccf-client` for browsers and Node 20+ (and `@acanthus/ccf-typegen` for generated types). All of them are previews; the NuGet packages need `--prerelease` when you add them. Namespaces match the package names (`using Acanthus.Ccf.AspNetCore;`; the core types are in `Acanthus.Ccf`). Until 0.1.0-preview.2 the packages were called `Acanthus.Core`, `Acanthus.AspNetCore`, `Acanthus.Client`, `Acanthus.Scalar`, `@acanthus/client` and `@acanthus/typegen`; `CHANGELOG.md` has the steps to move. Everything targets `net10.0`.
+- Packages (MIT license): NuGet `Acanthus.Ccf.AspNetCore` on the server (it brings `Acanthus.Ccf.Core`), `Acanthus.Ccf.Client` for .NET callers, npm `@acanthus/ccf-client` for browsers and Node 20+ (and `@acanthus/ccf-typegen` for generated types). Namespaces match the package names (`using Acanthus.Ccf.AspNetCore;`; the core types are in `Acanthus.Ccf`). Until 0.1.0-preview.2 the packages were called `Acanthus.Core`, `Acanthus.AspNetCore`, `Acanthus.Client`, `Acanthus.Scalar`, `@acanthus/client` and `@acanthus/typegen`; `CHANGELOG.md` has the steps to move. The NuGet packages target `net10.0` and `net11.0`.
 
 ## 2. Enable it
 
@@ -38,7 +38,7 @@ The schema mirrors what System.Text.Json would emit (names, order, nullability),
 
 - **Enums mirror JSON.** An enum that your JSON options write as a string (`JsonStringEnumConverter` globally, or `[JsonConverter]` on the property or the enum type) is a CCF enum column with the same names, naming policy included. Any other enum is written as a number in JSON and is an integer column here (`int32` for the usual `int` enums), so the two contracts always agree. MVC and minimal APIs each follow their own JSON options. `[Flags]` enums written as strings, and enums with a custom converter, are JSON-only.
 - **Decimals have a fixed scale.** `[CcfDecimal(scale)]`, else `Ccf:DefaultDecimalScale` (2). A value with more fractional digits than the scale makes the whole response fall back to JSON (counted as an encode failure), so set the scale to what the data really has.
-- **Dates:** `DateTime`/`DateTimeOffset` become UTC datetimes with millisecond precision (sub-millisecond ticks are floored).
+- **Dates:** `DateTime`/`DateTimeOffset` become UTC datetimes with millisecond precision (the wire format stores whole milliseconds, so finer ticks are rounded down, while JSON keeps them). Where the finer part matters, send the value as a `long` of `Ticks` or as a string.
 - **Unsupported members make the whole type JSON-only:** `object`, dictionaries, `JsonElement`/`JsonNode`, polymorphic types, `[Flags]` enums, `char`, `byte[]`, `TimeSpan`, `DateOnly`/`TimeOnly`, recursive types, nesting deeper than 8, custom `JsonConverter`s on a member.
 - **Reference types without nullable annotations are treated as nullable.** Enable nullable reference types to get smaller non-nullable columns.
 - **Hints:** `[CcfDelta]` on ids, counters and timestamps that grow steadily (delta-coded).
@@ -50,7 +50,7 @@ The schema mirrors what System.Text.Json would emit (names, order, nullability),
 Schemas are registered lazily the first time a type is encoded. Behind a load balancer a client may receive CCF from instance A and ask instance B for the schema before B has ever encoded that type, which gives a 404 and a JSON retry. Register at startup so every instance knows every schema:
 
 ```csharp
-var registry = app.Services.GetRequiredService<ISchemaRegistry>();
+var registry = app.Services.GetRequiredService<ICcfSchemaRegistry>();
 registry.Register<List<Product>>();            // MVC naming
 registry.Register(typeof(List<Order>), registry.HttpSchemaOptions);   // a type served by minimal APIs
 ```
@@ -89,7 +89,7 @@ In code, `Limits` is an init-only object: `o.Limits = new CcfLimits { MaxRows = 
 
 ## 8. Clients
 
-- **.NET:** `await http.GetFromCcfAsync<List<Product>>("/products")`, or keep a `CcfClient` (see its README). Failures of CCF itself (corrupt payload, schema unavailable) are retried once as JSON for GET/HEAD and requests you mark idempotent.
+- **.NET:** `await http.GetFromCcfAsync<List<Product>>("/products")`, or keep a `CcfClient` (see its README). Failures of CCF itself (corrupt payload, schema unavailable) and models that only JSON can fill (for example a `double` property for a `decimal` field) are retried once as JSON for GET/HEAD and requests you mark idempotent.
 - **Browser / Node:** `createCcfClient({ baseUrl })`, with `IndexedDbSchemaCache` to persist schemas across page loads. `acanthus-ccf-typegen` generates TypeScript types from a schema. int64 values beyond 2^53 throw `RangeError` unless you ask for `int64: "bigint"`.
 - Anything else keeps getting JSON.
 
