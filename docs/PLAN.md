@@ -163,9 +163,9 @@ _Exit check passed (2026-10-20): .NET and TypeScript decoders both pass all 15 v
 - [ ] Swift package (iOS) decoder + client, validated against `test-vectors/`.
 - [ ] Kotlin library (Android) decoder + client, validated against `test-vectors/`.
 
-## Future — Proposals (not approved, do not start)
+## Future — Proposals (not in current scope)
 
-- Direct queries, database rows straight to CCF: `docs/UPCOMING.md`. Needs the owner's answers there first.
+- Direct queries, database rows straight to CCF: `docs/UPCOMING.md`. Direction agreed by the owner on 2026-12-31. Only a prototype in `dotnet/benchmarks` comes next, when the owner asks for it; no package work before the go or no-go.
 
 ## Open questions
 

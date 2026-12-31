@@ -266,4 +266,4 @@ Consequences for rollout: opt in per endpoint, prefer endpoints with repetitive 
 - **Mobile clients**: Swift (iOS) and Kotlin (Android) decoders, validated against the same `test-vectors/`. Planned after phase 5.
 - **Feature `n`** (numeric encoding: frame-of-reference / bit-packing for integer and decimal columns). Price is the next-largest column.
 - **Request bodies**: an input formatter so clients can POST CCF. Not in this build.
-- **Direct queries** (proposal, not approved): fill the encoder's columns from a database reader without creating C# objects first. See `UPCOMING.md`.
+- **Direct queries** (proposal, waits for a prototype): fill the encoder's columns from a database reader without creating C# objects first. See `UPCOMING.md`.

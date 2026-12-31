@@ -1,10 +1,10 @@
 # Upcoming features
 
-Ideas under consideration, with what is known so far. **Nothing here is approved, scheduled or promised.** An item moves to `PLAN.md` when the project owner approves it; do not implement it before that.
+Ideas under consideration, with what is known so far. **Nothing here is scheduled or promised.** An item becomes work in `PLAN.md` when the project owner approves it; do not add it to a package before that.
 
 | Feature | Status |
 | --- | --- |
-| [Direct queries](#direct-queries-database-rows-straight-to-ccf) | Proposal, 2026-12-31. A prototype wrote JSON; CCF is not measured yet |
+| [Direct queries](#direct-queries-database-rows-straight-to-ccf) | Direction agreed by the owner, 2026-12-31. Next step: a CCF prototype on SQL Server, then go or no-go |
 
 Other future work (mobile clients, feature `n`, request bodies) is listed in `ARCHITECTURE.md` §11.
 
@@ -92,13 +92,13 @@ Not supported at first, so the normal path runs:
 
 ### Packaging
 
-It needs EF Core, so it should be a separate package, for example `Acanthus.Ccf.EntityFrameworkCore`. `Acanthus.Ccf.Core` keeps depending on the BCL only. The new dependency needs the owner's approval.
+A separate package, `Acanthus.Ccf.EntityFrameworkCore`, because it needs EF Core. The owner approved that dependency for this package only; `Acanthus.Ccf.Core` keeps depending on the BCL only.
 
 ### Go or no-go
 
-Build a CCF prototype in `dotnet/benchmarks` first, and compare it with **today's CCF path** on the same query (`AsNoTracking` + DTO list), at 100, 1,000 and 10,000 rows, on PostgreSQL and SQL Server.
+Build a CCF prototype in `dotnet/benchmarks` first, and compare it with **today's CCF path** on the same query (`AsNoTracking` + DTO list), at 100, 1,000 and 10,000 rows, on **SQL Server**. PostgreSQL follows if the result is a go; the measurements above are from PostgreSQL, so they do not predict the SQL Server result.
 
-Proposed criteria, for the owner to confirm:
+Criteria, confirmed by the owner:
 
 - at least 1.3 times the throughput at 10,000 rows, and no slower at 100 rows;
 - less memory allocated per request;
@@ -107,10 +107,12 @@ Proposed criteria, for the owner to confirm:
 
 If the first two are not met, drop the feature and record the numbers here.
 
-### Questions for the owner
+### Decisions by the owner (2026-12-31)
 
-1. Are the go criteria right?
-2. Which database comes first: PostgreSQL or SQL Server?
-3. Should JSON clients get a direct path too, or only CCF clients?
-4. Is `Acanthus.Ccf.EntityFrameworkCore` the right name, and may it depend on EF Core?
-5. Is this for 0.2, or later?
+| Question | Decision |
+| --- | --- |
+| Go criteria | As listed above |
+| First database | SQL Server |
+| Who gets the direct path | CCF clients only at first. JSON clients keep the normal path |
+| Package | `Acanthus.Ccf.EntityFrameworkCore`, which may depend on EF Core |
+| Version | Decided after the prototype |
