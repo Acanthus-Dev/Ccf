@@ -164,6 +164,14 @@ CCF responses carry `Vary: Accept`, so caches that respect it keep the two versi
 
 [Guide](docs/GUIDE.md) · [Benchmarks](docs/BENCHMARKS.md) · [Samples](dotnet/samples/README.md) · [Wire format specification](docs/SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [Metrics](docs/OBSERVABILITY.md) · [Versioning](docs/VERSIONING.md) · [Framework support](docs/FRAMEWORK-SUPPORT.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
+## Contributors
+
+Thank you to everyone who has improved Acanthus:
+
+- [@Anilduz](https://github.com/Anilduz): field names in string encode errors ([#11](https://github.com/Acanthus-Dev/Ccf/pull/11))
+
+Want to help? Start with [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [open issues](https://github.com/Acanthus-Dev/Ccf/issues).
+
 ## License
 
 [MIT](LICENSE)

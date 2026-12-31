@@ -20,8 +20,11 @@ The first release without a pre-release suffix: `dotnet add package` no longer n
 ### Fixed
 - A `decimal` field read into a `double` property, or a `Guid` into a `string`, worked with JSON and failed as soon as the server offered CCF. The client now falls back to JSON.
 - Decoding into a type with a custom `JsonConverter` let an internal exception type escape. It is now a `CcfTypeMismatchException`.
-- Encode errors about strings (unpaired surrogate, string limit) name the field at fault, so the server log shows which one made a response fall back to JSON. Thanks to [@Anilduz](https://github.com/Anilduz) ([#11](https://github.com/Acanthus-Dev/Ccf/pull/11)).
+- Encode errors about strings (unpaired surrogate, string limit) name the field at fault, so the server log shows which one made a response fall back to JSON ([#11](https://github.com/Acanthus-Dev/Ccf/pull/11)).
 - String and delta-overflow errors give the full path of fields inside objects and lists, for example `owner.name`, `items[].name` or `tags[]`.
+
+### Contributors
+- [@Anilduz](https://github.com/Anilduz) made the first community contribution to the project, the field names in string encode errors ([#11](https://github.com/Acanthus-Dev/Ccf/pull/11), fixing [#4](https://github.com/Acanthus-Dev/Ccf/issues/4)). Thank you!
 
 ## 0.1.0-preview.3 (2026-12-23)
 
