@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes the NuGet packages to nuget.org when a version tag is pushed (docs/VERSIONING.md, "Releasing to nuget.org").
+# Publishes the NuGet packages to nuget.org when a version tag is pushed (docs/RELEASING.md).
 # Uses nuget.org Trusted Publishing: no API key is stored. Keep this file name and the environment name `nuget` in step
 # with the policy on nuget.org. The npm packages are not published here.
 

@@ -15,6 +15,7 @@ The first release without a pre-release suffix: `dotnet add package` no longer n
 ### Added
 - .NET 11: the NuGet packages target `net10.0` and `net11.0`.
 - `CcfTypeMismatchException`, thrown by `CcfDecoder.Decode<T>` when `T` cannot receive the schema. `Field` holds the full path of the field at fault, for example `items[].name`. It derives from `InvalidOperationException`, so existing `catch` blocks still work.
+- The documentation has a website, [acanthuslabs.org/ccf](https://acanthuslabs.org/ccf/), with new pages on clients and framework support.
 - `SECURITY.md`: how to report a vulnerability in private.
 
 ### Fixed

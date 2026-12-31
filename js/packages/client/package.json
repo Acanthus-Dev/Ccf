@@ -33,7 +33,7 @@
     "url": "git+https://github.com/Acanthus-Dev/Ccf.git",
     "directory": "js/packages/client"
   },
-  "homepage": "https://github.com/Acanthus-Dev/Ccf#readme",
+  "homepage": "https://acanthuslabs.org/ccf/",
   "keywords": [
     "ccf",
     "acanthus",

@@ -1,6 +1,6 @@
 # Acanthus
 
-[![CI](https://github.com/Acanthus-Dev/Ccf/actions/workflows/ci.yml/badge.svg)](https://github.com/Acanthus-Dev/Ccf/actions/workflows/ci.yml) [![NuGet](https://img.shields.io/nuget/v/Acanthus.Ccf.AspNetCore.svg)](https://www.nuget.org/packages/Acanthus.Ccf.AspNetCore) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![.NET 10 and 11](https://img.shields.io/badge/.NET-10%20%7C%2011-512bd4) ![status: 0.1 preview](https://img.shields.io/badge/status-0.1%20preview-orange)
+[![CI](https://github.com/Acanthus-Dev/Ccf/actions/workflows/ci.yml/badge.svg)](https://github.com/Acanthus-Dev/Ccf/actions/workflows/ci.yml) [![NuGet](https://img.shields.io/nuget/v/Acanthus.Ccf.AspNetCore.svg)](https://www.nuget.org/packages/Acanthus.Ccf.AspNetCore) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![.NET 10 and 11](https://img.shields.io/badge/.NET-10%20%7C%2011-512bd4) ![status: early release](https://img.shields.io/badge/status-early%20release-orange)
 
 **Large JSON lists repeat every property name in every row.** A list of 1,000 products sends `"category"`, `"brand"` and `"price"` 1,000 times each, and often the same few values too.
 
@@ -161,6 +161,8 @@ CCF responses carry `Vary: Accept`, so caches that respect it keep the two versi
 | [`@acanthus/ccf-client`](js/packages/client/README.md), [`@acanthus/ccf-typegen`](js/packages/typegen/README.md) | TypeScript client and type generator |
 
 ## Documentation
+
+Read it at **[acanthuslabs.org/ccf](https://acanthuslabs.org/ccf/)**, or here for the current branch:
 
 [Guide](docs/GUIDE.md) · [Benchmarks](docs/BENCHMARKS.md) · [Samples](dotnet/samples/README.md) · [Wire format specification](docs/SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [Metrics](docs/OBSERVABILITY.md) · [Versioning](docs/VERSIONING.md) · [Framework support](docs/FRAMEWORK-SUPPORT.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
