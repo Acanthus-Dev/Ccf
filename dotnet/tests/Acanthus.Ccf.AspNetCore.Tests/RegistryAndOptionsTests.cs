@@ -238,9 +238,9 @@ public class OptionsTests
     public void The_schema_and_encoder_follow_the_options()
     {
         var sp = Services(new() { ["Ccf:DefaultDecimalScale"] = "3" });
-        var registry = sp.GetRequiredService<ISchemaRegistry>();
+        var registry = sp.GetRequiredService<ICcfSchemaRegistry>();
         Assert.Equal(3, registry.SchemaOptions.DefaultDecimalScale);
         Assert.Same(sp.GetRequiredService<CcfEncoder>(), sp.GetRequiredService<CcfEncoder>());
-        Assert.Same(registry, sp.GetRequiredService<ISchemaRegistry>());
+        Assert.Same(registry, sp.GetRequiredService<ICcfSchemaRegistry>());
     }
 }

@@ -4,12 +4,12 @@ Large JSON lists repeat every property name in every row. Acanthus sends the sam
 
 The format is called **CCF**, the *Corinthian Columnar Format*: a compact binary layout that stores all the values of one property together, like a column in a spreadsheet.
 
-> **Preview.** The public API may still change in `0.x`. The wire format (version 1) will not.
+> **Early release.** The public API may change in `0.x`; the changelog lists every break. The wire format (version 1) will not change.
 
 This package is the **.NET client**: an `HttpClient` helper that asks for CCF, decodes it into your types and falls back to JSON whenever the server does not offer it or something goes wrong.
 
 ```bash
-dotnet add package Acanthus.Ccf.Client --prerelease
+dotnet add package Acanthus.Ccf.Client
 ```
 
 ```csharp
@@ -39,10 +39,10 @@ Register a `CcfClient` once and reuse it: the schema cache and the single-flight
 ## Behaviour you should know
 
 - **`null` for `204 No Content` or an empty body.** `GetFromJsonAsync` throws on these; this client returns `null` (`default`) for both, whether the server answered in CCF or JSON.
-- **When the request is repeated as JSON.** Only a CCF failure triggers the retry: a malformed payload (`CcfFormatException`), or a schema that cannot be fetched or does not verify (`CcfSchemaFetchException`). A warning is logged and the same request is sent once with `Accept: application/json`. If the retry fails, its error surfaces.
+- **When the request is repeated as JSON.** A CCF failure triggers the retry: a malformed payload (`CcfFormatException`), a schema that cannot be fetched or does not verify (`CcfSchemaFetchException`), or a target type that CCF cannot fill (`CcfTypeMismatchException`; for example a `double` property for a `decimal` field, which JSON accepts). A warning is logged and the same request is sent once with `Accept: application/json`. If the retry fails, its error surfaces. A type mismatch costs a second request on every call, so fix the model when you see that warning: it names the field.
 - **When it is _not_ repeated.** The retry happens only for requests that are safe to repeat: `GET` and `HEAD`, or any request `CcfClientOptions.IsIdempotent` approves, and never for a streamed body. For everything else the error surfaces unchanged. These also surface unchanged and are never retried:
   - HTTP error statuses (`4xx`, `5xx`): the server's answer is not a CCF problem;
-  - usage errors, such as a target type that cannot receive the schema's fields.
+  - usage errors, such as a relative URI without a `BaseAddress`.
 - **Schemas are verified.** The schema text must hash to the id in the payload and be in canonical form; it is fetched from the same origin (a cross-origin redirect is refused) and kept in `ICcfSchemaCache` (in memory by default; the interface is async so you can persist it).
 
 ## Options

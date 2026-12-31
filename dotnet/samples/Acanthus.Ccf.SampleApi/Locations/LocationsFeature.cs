@@ -26,7 +26,7 @@ public static class LocationsFeature
     /// <summary>Registers the schema and maps <c>GET /locations</c>.</summary>
     public static void MapLocations(this WebApplication app)
     {
-        app.Services.GetRequiredService<ISchemaRegistry>().Register<List<Location>>();
+        app.Services.GetRequiredService<ICcfSchemaRegistry>().Register<List<Location>>();
 
         // Every row in one response. It has more rows than the CCF default limit of 100,000, so the sample raises
         // Ccf:Limits:MaxRows in appsettings.json; with the default limit the response falls back to JSON.

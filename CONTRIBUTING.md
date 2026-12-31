@@ -16,7 +16,7 @@ Thank you for helping. Bug reports, benchmark results on real data and documenta
 
 ## Build and test
 
-.NET 10 SDK:
+.NET 11 SDK, plus the .NET 10 runtime (the packages and tests target both; the samples and benchmarks run on .NET 10):
 
 ```bash
 cd dotnet
@@ -50,7 +50,7 @@ The pull request needs the CI check `required` to pass.
 
 ## Security
 
-Decoders read untrusted input. If you find a payload that causes a hang, an unbounded allocation or an unexpected exception, please do not put it in a public issue. Use **Report a vulnerability** on the repository's Security tab, if it is available; otherwise open an issue that asks for a private contact without giving details.
+Decoders read untrusted input. If you find a payload that causes a hang, an unbounded allocation or an unexpected exception, please do not put it in a public issue: [`SECURITY.md`](SECURITY.md) says how to report it in private.
 
 ## License
 

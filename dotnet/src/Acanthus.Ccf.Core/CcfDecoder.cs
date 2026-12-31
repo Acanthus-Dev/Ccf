@@ -30,9 +30,9 @@ public static class CcfDecoder
     /// The payload is malformed (SPEC §11), including a value that does not fit its target CLR type
     /// (<see cref="CcfErrorCode.ValueOutOfRange"/>).
     /// </exception>
-    /// <exception cref="InvalidOperationException">
-    /// <typeparamref name="T"/> cannot receive this schema (incompatible property type, abstract type, several
-    /// rows into a single object); this is a usage error, not a format error.
+    /// <exception cref="CcfTypeMismatchException">
+    /// <typeparamref name="T"/> cannot receive this schema (incompatible property type, enum member it does not know,
+    /// custom <c>JsonConverter</c>, abstract type, several rows into a single object); the payload itself is fine.
     /// </exception>
     public static T Decode<T>(
         ReadOnlySpan<byte> payload, CcfSchema schema, CcfSchemaOptions? options = null, CcfLimits? limits = null)

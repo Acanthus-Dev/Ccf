@@ -15,12 +15,12 @@ namespace Acanthus.Ccf.AspNetCore;
 /// </summary>
 public sealed class CcfOutputFormatter : OutputFormatter
 {
-    private readonly ISchemaRegistry _registry;
+    private readonly ICcfSchemaRegistry _registry;
     private readonly CcfPaths _paths;
     private readonly IOptions<CcfOptions> _options;
     private readonly ILogger _logger;
 
-    internal CcfOutputFormatter(ISchemaRegistry registry, CcfPaths paths, IOptions<CcfOptions> options, ILoggerFactory loggerFactory)
+    internal CcfOutputFormatter(ICcfSchemaRegistry registry, CcfPaths paths, IOptions<CcfOptions> options, ILoggerFactory loggerFactory)
     {
         _registry = registry;
         _paths = paths;
@@ -123,9 +123,9 @@ internal sealed class CcfVaryResultFilter : IResultFilter
 {
     private const string CapableKey = "Acanthus.Ccf.EndpointCapable";
 
-    private readonly ISchemaRegistry _registry;
+    private readonly ICcfSchemaRegistry _registry;
 
-    public CcfVaryResultFilter(ISchemaRegistry registry)
+    public CcfVaryResultFilter(ICcfSchemaRegistry registry)
     {
         _registry = registry;
     }

@@ -32,7 +32,7 @@ What is **not** recorded: the size the JSON response would have had (no JSON-siz
 | CCF bytes sent per second | `sum(rate(ccf_bytes_written_bytes_total[5m]))` |
 | Estimated bytes saved per hour (see below) | `sum(increase(ccf_bytes_written_bytes_total[1h])) * (1 / <r> - 1)` |
 
-**Estimated bytes saved (an estimate, by design).** The server never builds the JSON and no JSON-size counter exists, so savings are estimated from a size ratio `r` = CCF bytes / JSON bytes, taken from `docs/BENCHMARKS.md` or measured once per endpoint family (serve the same data both ways and compare). From `docs/BENCHMARKS.md`: against *uncompressed* JSON, `r` is about 0.11–0.13 for repetitive data and 0.62 for mostly unique strings; against *gzip* JSON, `r` is about 0.68–0.85 and 3.1 for mostly unique strings (CCF larger). Use the one that matches what your clients receive today; for text-heavy endpoints the estimate is negative.
+**Estimated bytes saved (an estimate, by design).** The server never builds the JSON and no JSON-size counter exists, so savings are estimated from a size ratio `r` = CCF bytes / JSON bytes, taken from the [benchmarks](BENCHMARKS.md) or measured once per endpoint family (serve the same data both ways and compare). From the 500 and 5,000-row sets there: against *uncompressed* JSON, `r` is about 0.11–0.13 for repetitive data and 0.62 for mostly unique strings; against *gzip* JSON, `r` is about 0.68–0.85 and 3.1 for mostly unique strings (CCF larger). Use the one that matches what your clients receive today; for text-heavy endpoints the estimate is negative.
 
 ## Suggested alerts
 

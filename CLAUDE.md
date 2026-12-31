@@ -26,7 +26,7 @@ You are building Acanthus (packages `Acanthus.Ccf.*` on NuGet, `@acanthus/ccf-*`
 ## Stack and conventions
 
 .NET
-- Target `net10.0` (net8.0 was dropped in phase 5: end of support in November 2026), C# latest, `<Nullable>enable</Nullable>`, `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`.
+- Packages and tests target `net10.0` and `net11.0` (DECISIONS #20; net8.0 was dropped in phase 5: end of support in November 2026); samples and benchmarks target `net10.0`. Building needs the .NET 11 SDK, running everything also the .NET 10 runtime, C# latest, `<Nullable>enable</Nullable>`, `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`.
 - `Acanthus.Ccf.Core` depends on the BCL only. No third-party runtime dependencies in any package without asking.
 - Tests: xUnit. Benchmarks: BenchmarkDotNet. Fuzzing: SharpFuzz or a mutation test.
 - Hot paths (encoder, decoder): `Span<byte>`, `ReadOnlySpan<byte>`, `IBufferWriter<byte>`, `ArrayPool<byte>`; no LINQ, no boxing, no reflection per value (compile accessors once per type).
@@ -88,7 +88,7 @@ Update this section if you add commands.
 
 ## Definition of done (every task)
 
-- Builds with no warnings; all tests pass on net10.0 and on Node 20.
+- Builds with no warnings; all tests pass on net10.0, net11.0 and Node 20.
 - Conformance vectors that the task touches pass in both directions where applicable.
 - No new dependencies, no changes to `docs/SPEC.md` or `test-vectors/`.
 - Checkbox ticked in `docs/PLAN.md`.

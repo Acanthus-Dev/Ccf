@@ -87,3 +87,24 @@ public sealed class CcfSchemaException : Exception
     {
     }
 }
+
+/// <summary>
+/// The payload is fine, but the CLR type given to <see cref="CcfDecoder.Decode{T}"/> cannot receive it: an incompatible
+/// property type, an enum without the member the server sent, a custom <c>JsonConverter</c>, an abstract type, or several
+/// rows into a single object. Separate from <see cref="CcfFormatException"/>. <c>CcfClient</c> reacts by asking for JSON.
+/// </summary>
+public sealed class CcfTypeMismatchException : InvalidOperationException
+{
+    /// <summary>Creates the exception.</summary>
+    public CcfTypeMismatchException(string message, string? field = null, Exception? inner = null)
+        : base(message, inner)
+    {
+        Field = field;
+    }
+
+    /// <summary>
+    /// The full path of the schema field at fault, for example <c>owner.name</c>, <c>items[].name</c> or <c>tags[]</c>;
+    /// <c>null</c> when the row type itself does not fit.
+    /// </summary>
+    public string? Field { get; }
+}

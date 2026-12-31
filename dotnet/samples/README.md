@@ -1,6 +1,6 @@
 # Samples
 
-You need the .NET 10 SDK. Run both commands from the `dotnet/` folder, in two terminals:
+You need the .NET 11 SDK and the .NET 10 runtime (the libraries are built for both, the samples run on .NET 10). Run both commands from the `dotnet/` folder, in two terminals:
 
 ```bash
 dotnet run --project samples/Acanthus.Ccf.SampleApi       # 1. the API, on http://localhost:5000

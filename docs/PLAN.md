@@ -146,13 +146,15 @@ _Exit check passed (2026-10-20): .NET and TypeScript decoders both pass all 15 v
 
 - [x] Rename to **Corinth** (owner decision, DECISIONS #16, 2026-11-26): NuGet `Corinth.Core`, `Corinth.AspNetCore`, `Corinth.Client`, `Corinth.Scalar` (were `SKM.Ccf.*`); npm `@corinth/client`, `@corinth/typegen` (were `@skm/ccf-*`), CLI `corinth-typegen`; assemblies, namespaces (`Ccf` → `Corinth`), project folders and `Corinth.sln`; repository URL `github.com/Corinth-dev/Corinth` (the owner moved the repository to the `Corinth-dev` GitHub organization); CCF expanded as "Corinthian Columnar Format" in SPEC §1 (wording only, approved by the owner). Type names and runtime names unchanged. All tests, end-to-end tests and `dotnet pack`/`npm pack` re-run after the rename.
 
-- [x] NuGet release workflow (owner request, 2026-12-20): `.github/workflows/release.yml` publishes the four NuGet packages to nuget.org when a version tag is pushed, through Trusted Publishing (no stored API key) and the `nuget` environment. Replaces "the repository publishes nothing" below for NuGet; npm is unchanged. One-time setup and release steps: `docs/VERSIONING.md`.
+- [x] NuGet release workflow (owner request, 2026-12-20): `.github/workflows/release.yml` publishes the four NuGet packages to nuget.org when a version tag is pushed, through Trusted Publishing (no stored API key) and the `nuget` environment. Replaces "the repository publishes nothing" below for NuGet; npm is unchanged. One-time setup and release steps: `docs/RELEASING.md`.
 
 - [x] Rename to **Acanthus** (owner decision, DECISIONS #17, 2026-12-22), after nuget.org refused the `v0.1.0-preview.1` and `-preview.2` releases because the `Corinth` package ID prefix is reserved by another account: NuGet `Acanthus.Core`, `Acanthus.AspNetCore`, `Acanthus.Client`, `Acanthus.Scalar`; npm `@acanthus/client`, `@acanthus/typegen`, CLI `acanthus-typegen`; assemblies, namespaces, project folders and `Acanthus.sln`; the sample database is now `AcanthusSample`. Unchanged: the format name CCF (Corinthian Columnar Format), `docs/SPEC.md`, `test-vectors/`, the runtime names. The repository moved to `Acanthus-Dev/Acanthus` (was `Corinth-dev/Corinth`). Nothing was ever published under the Corinth ids.
 
 - [x] Public promotion (owner request, 2026-12-23): benchmarks against MessagePack and Protobuf on four data shapes and four row counts, with a "When not to use CCF" section (`docs/BENCHMARKS.md`; `MessagePack`, `Google.Protobuf` and `Grpc.Tools` are dependencies of the benchmark project only); a console sample and a large product endpoint; the sample API starts in Development so the Scalar toggle works; new READMEs, package descriptions and icon; install commands corrected (`--prerelease`; npm not published); `CONTRIBUTING.md`, `CHANGELOG.md`, issue templates, `docs/good-first-issues.md`; `docs/FRAMEWORK-SUPPORT.md` (investigation only, the choice is the owner's).
 
 - [x] Rename to **`Acanthus.Ccf.*`** (owner decision, DECISIONS #18, 2026-12-23): NuGet `Acanthus.Ccf.Core`, `Acanthus.Ccf.AspNetCore`, `Acanthus.Ccf.Client`, `Acanthus.Ccf.Scalar`; npm `@acanthus/ccf-client`, `@acanthus/ccf-typegen`, CLI `acanthus-ccf-typegen`; assemblies, namespaces and project folders. Unchanged: `Acanthus.sln`, the repository, type names, runtime names, `docs/SPEC.md`, `test-vectors/`. Earlier entries in this file keep the names of their time.
+
+- [x] Release 0.1.0 preparation (owner request, 2026-12-31): `net11.0` added next to `net10.0`, with all .NET tests on both (DECISIONS #20); JSON fallback and `CcfTypeMismatchException` when a model cannot receive the schema (#21); `ICcfSchemaRegistry` (#22); versions, READMEs and changelog for a release without a pre-release suffix; `SECURITY.md`; docs made ready for acanthuslabs.org (a clients page with examples, a user-facing `FRAMEWORK-SUPPORT.md`, release steps in `RELEASING.md`). After publishing: set `PackageValidationBaselineVersion` to 0.1.0.
 
 **Exit:** packages publishable; rollout guide reviewed by the project owner.
 
@@ -196,7 +198,7 @@ Kept as decided earlier in phase 3: TS decimals default to `number` (`decimal: "
 
 Smaller choices kept from phase 2: runtime collection types (LINQ iterators, `HashSet<T>`) are served through `IEnumerable<T>`; schema 404s carry no cache header (the id may be registered later).
 
-### Decisions taken in phase 1 that go beyond SPEC §14 (please confirm or overrule)
+### Decisions taken in phase 1 that go beyond SPEC §14 (confirmed by the owner, 2026-12-31)
 
 None of these changes the wire format; each is a point the spec leaves open.
 
@@ -204,8 +206,8 @@ None of these changes the wire format; each is a point the spec leaves open.
 2. **Enum members (§3.1).** Enum `values` must be unique identifiers; duplicates or non-identifiers are rejected as invalid schemas.
 3. **Empty field lists (§3.1).** The root `fields` array needs at least one field, like child lists.
 4. **Datetime range (§6.5).** Resolved: now SPEC §14.8 (see phase 3 decisions).
-5. **Datetime truncation (§6.5).** Sub-millisecond ticks are floored (toward −∞), so 1969-12-31T23:59:59.9999999Z encodes as −1 ms.
+5. **Datetime truncation (§6.5).** Sub-millisecond ticks are floored (toward −∞), so 1969-12-31T23:59:59.9999999Z encodes as −1 ms. Kept for 0.1.0: SPEC §6.5 fixes whole milliseconds, so finer precision would need a new format feature.
 6. **Unsigned decimals (§3.1, §6.4).** A decoder rejects an unsigned decimal whose stored value is negative (including a negative running delta) or above int64 with `ValueOutOfRange`.
 7. **Header flag D (§8).** The decoder does not verify that flag `D` is set whenever a dictionary column exists; no error code is defined for it.
-8. **Typed decode usage errors.** `CcfDecoder.Decode<T>` raises `InvalidOperationException` (not a `CcfFormatException`) when `T` cannot receive the schema, so clients do not mistake it for a bad payload and retry as JSON.
+8. **Typed decode usage errors.** `CcfDecoder.Decode<T>` raises `InvalidOperationException` (not a `CcfFormatException`) when `T` cannot receive the schema, so clients do not mistake it for a bad payload and retry as JSON. **Changed for 0.1.0** (DECISIONS #21): it is `CcfTypeMismatchException`, a subclass, and the .NET client does retry as JSON.
 9. **Inapplicable keys given as `false` (§14.3).** Rejected too (e.g. `"delta": false` on a string), since the spec says inapplicable keys are rejected, not dropped.

@@ -18,7 +18,7 @@ public static class CcfEndpointExtensions
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         var prefix = endpoints.ServiceProvider.GetRequiredService<IOptions<CcfOptions>>().Value.SchemaPathPrefix.TrimEnd('/');
-        return endpoints.MapGet(prefix + "/{id:regex(^[0-9a-f]{{8}}$)}", (string id, ISchemaRegistry registry, HttpContext context) =>
+        return endpoints.MapGet(prefix + "/{id:regex(^[0-9a-f]{{8}}$)}", (string id, ICcfSchemaRegistry registry, HttpContext context) =>
         {
             if (!registry.TryGetById(id, out var schema))
             {

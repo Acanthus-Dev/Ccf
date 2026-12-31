@@ -4,12 +4,12 @@ Large JSON lists repeat every property name in every row. Acanthus sends the sam
 
 The format is called **CCF**, the *Corinthian Columnar Format*: a compact binary layout that stores all the values of one property together, like a column in a spreadsheet.
 
-> **Preview.** The public API may still change in `0.x`. The wire format (version 1) will not.
+> **Early release.** The public API may change in `0.x`; the changelog lists every break. The wire format (version 1) will not change.
 
 This package is the **encoder, decoder and schema model**. It depends only on the .NET base class library. Most applications want [`Acanthus.Ccf.AspNetCore`](https://www.nuget.org/packages/Acanthus.Ccf.AspNetCore) (server) or [`Acanthus.Ccf.Client`](https://www.nuget.org/packages/Acanthus.Ccf.Client) (client) instead; use this one to encode or decode CCF yourself.
 
 ```bash
-dotnet add package Acanthus.Ccf.Core --prerelease
+dotnet add package Acanthus.Ccf.Core
 ```
 
 ```csharp

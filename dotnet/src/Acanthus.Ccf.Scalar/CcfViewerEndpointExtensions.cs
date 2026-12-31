@@ -52,7 +52,7 @@ public static class CcfViewerEndpointExtensions
         return group;
     }
 
-    private static async Task<IResult> DecodeAsync(HttpRequest request, ISchemaRegistry registry, IOptions<CcfOptions> options)
+    private static async Task<IResult> DecodeAsync(HttpRequest request, ICcfSchemaRegistry registry, IOptions<CcfOptions> options)
     {
         var limits = options.Value.Limits;
         using var buffer = new MemoryStream();

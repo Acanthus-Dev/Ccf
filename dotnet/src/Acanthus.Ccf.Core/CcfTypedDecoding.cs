@@ -64,42 +64,45 @@ internal static class ReaderFactory
     private static readonly MethodInfo ObjectMethod = typeof(ReaderFactory).GetMethod(nameof(ObjectReader), BindingFlags.Static | BindingFlags.NonPublic)!;
     private static readonly MethodInfo ListMethod = typeof(ReaderFactory).GetMethod(nameof(ListReader), BindingFlags.Static | BindingFlags.NonPublic)!;
 
-    /// <summary>Reader for <paramref name="clr"/>, returned as a <c>ValueReader&lt;clr&gt;</c>.</summary>
-    public static object Create(Type clr, CcfField field, CcfSchemaOptions options) =>
-        CcfBinding.Invoke(FullMethod.MakeGenericMethod(clr), field, options);
+    /// <summary>
+    /// Reader for <paramref name="clr"/>, returned as a <c>ValueReader&lt;clr&gt;</c>. <paramref name="path"/> is the
+    /// full path of <paramref name="field"/>, used in errors only.
+    /// </summary>
+    public static object Create(Type clr, CcfField field, CcfSchemaOptions options, string path) =>
+        CcfBinding.Invoke(FullMethod.MakeGenericMethod(clr), field, options, path);
 
-    private static ValueReader<TProp> Full<TProp>(CcfField f, CcfSchemaOptions options)
+    private static ValueReader<TProp> Full<TProp>(CcfField f, CcfSchemaOptions options, string path)
     {
         var clr = typeof(TProp);
         if (!CcfBinding.IsCompatible(f.Type, clr) && !(f.Type == CcfType.Enum && CcfBinding.Underlying(clr) == typeof(string)))
         {
-            throw new InvalidOperationException(
-                $"Schema field '{f.Name}' ({f.TypeName}) cannot be decoded into CLR type {clr.Name}.");
+            throw new CcfTypeMismatchException(
+                $"Schema field '{path}' ({f.TypeName}) cannot be decoded into CLR type {clr.Name}.", path);
         }
 
         var underlying = Nullable.GetUnderlyingType(clr);
         if (underlying is not null)
         {
-            return (ValueReader<TProp>)CcfBinding.Invoke(NullableMethod.MakeGenericMethod(underlying), f, options);
+            return (ValueReader<TProp>)CcfBinding.Invoke(NullableMethod.MakeGenericMethod(underlying), f, options, path);
         }
 
         switch (f.Type)
         {
             case CcfType.Object:
-                return (ValueReader<TProp>)CcfBinding.Invoke(ObjectMethod.MakeGenericMethod(clr), f, options);
+                return (ValueReader<TProp>)CcfBinding.Invoke(ObjectMethod.MakeGenericMethod(clr), f, options, path);
             case CcfType.List:
                 CcfBinding.TryGetEnumerableElement(clr, out var element);
-                return (ValueReader<TProp>)CcfBinding.Invoke(ListMethod.MakeGenericMethod(clr, element), f, options);
+                return (ValueReader<TProp>)CcfBinding.Invoke(ListMethod.MakeGenericMethod(clr, element), f, options, path);
             default:
-                return Scalar<TProp>(f);
+                return Scalar<TProp>(f, path);
         }
     }
 
     /// <summary>Wraps the reader of <typeparamref name="U"/> so absent rows read as <c>null</c>.</summary>
-    private static ValueReader<U?> NullableStruct<U>(CcfField f, CcfSchemaOptions options)
+    private static ValueReader<U?> NullableStruct<U>(CcfField f, CcfSchemaOptions options, string path)
         where U : struct
     {
-        var inner = Full<U>(f, options);
+        var inner = Full<U>(f, options, path);
         if (f.Type == CcfType.Object)
         {
             return (c, i) => c.ChildStart![i] < 0 ? null : inner(c, i);
@@ -108,9 +111,9 @@ internal static class ReaderFactory
         return (c, i) => c.IsPresent(i) ? inner(c, i) : null;
     }
 
-    private static ValueReader<TRow> ObjectReader<TRow>(CcfField f, CcfSchemaOptions options)
+    private static ValueReader<TRow> ObjectReader<TRow>(CcfField f, CcfSchemaOptions options, string path)
     {
-        var assembler = RowAssembler<TRow>.Create(f.Fields!, options);
+        var assembler = RowAssembler<TRow>.Create(f.Fields!, options, path + ".");
         return (c, i) =>
         {
             var start = c.ChildStart![i];
@@ -118,21 +121,21 @@ internal static class ReaderFactory
         };
     }
 
-    private static ValueReader<TList> ListReader<TList, TElement>(CcfField f, CcfSchemaOptions options)
+    private static ValueReader<TList> ListReader<TList, TElement>(CcfField f, CcfSchemaOptions options, string path)
     {
         Func<ColumnData[], int, TElement> element;
         if (f.Fields!.Count == 1 && f.Fields[0].Name == "$value")
         {
-            var scalar = Full<TElement>(f.Fields[0], options);
+            var scalar = Full<TElement>(f.Fields[0], options, path + "[]");
             element = (cols, k) => scalar(cols[0], k);
         }
         else
         {
-            var assembler = RowAssembler<TElement>.Create(f.Fields, options);
+            var assembler = RowAssembler<TElement>.Create(f.Fields, options, path + "[].");
             element = assembler.Build;
         }
 
-        var finish = ListConverter<TList, TElement>.Create();
+        var finish = ListConverter<TList, TElement>.Create(path);
         return (c, i) =>
         {
             if (!c.IsPresent(i))
@@ -153,7 +156,7 @@ internal static class ReaderFactory
         };
     }
 
-    private static ValueReader<U> Scalar<U>(CcfField f)
+    private static ValueReader<U> Scalar<U>(CcfField f, string path)
     {
         switch (f.Type)
         {
@@ -177,7 +180,7 @@ internal static class ReaderFactory
             case CcfType.DateTime:
                 return (c, i) => Conv.FromDateTime<U>(CcfConvert.FromEpochMs(c.I64![i]));
             case CcfType.Enum:
-                return EnumReader<U>(f);
+                return EnumReader<U>(f, path);
             default:
                 throw new InvalidOperationException("Unexpected scalar type " + f.TypeName);
         }
@@ -186,7 +189,7 @@ internal static class ReaderFactory
     private static string Normalize(string name) =>
         name.Replace("_", string.Empty).Replace("-", string.Empty).ToLowerInvariant();
 
-    private static ValueReader<U> EnumReader<U>(CcfField f)
+    private static ValueReader<U> EnumReader<U>(CcfField f, string path)
     {
         var values = f.Values!;
         var table = new U[values.Count];
@@ -222,7 +225,7 @@ internal static class ReaderFactory
         {
             var index = (int)c.I64![i];
             return missing[index]
-                ? throw new InvalidOperationException($"Enum {typeof(U).Name} has no member '{values[index]}'.")
+                ? throw new CcfTypeMismatchException($"Schema field '{path}': enum {typeof(U).Name} has no member '{values[index]}'.", path)
                 : table[index];
         };
     }
@@ -231,7 +234,7 @@ internal static class ReaderFactory
 /// <summary>Turns a decoded <c>List&lt;T&gt;</c> into the property's collection type.</summary>
 internal static class ListConverter<TList, TElement>
 {
-    public static Func<List<TElement>, TList> Create()
+    public static Func<List<TElement>, TList> Create(string? path)
     {
         var target = typeof(TList);
         if (target.IsArray)
@@ -259,7 +262,9 @@ internal static class ListConverter<TList, TElement>
             };
         }
 
-        throw new InvalidOperationException($"Cannot decode a list into CLR type {target.Name}.");
+        throw new CcfTypeMismatchException(
+            path is null ? $"Cannot decode a list into CLR type {target.Name}." : $"Schema field '{path}' (list) cannot be decoded into CLR type {target.Name}.",
+            path);
     }
 }
 
@@ -310,16 +315,26 @@ internal sealed class RowAssembler<TRow>
 
     /// <summary>
     /// Matches schema fields to settable properties by name (ARCHITECTURE §6.2): fields without a property are
-    /// skipped, properties without a field keep their default.
+    /// skipped, properties without a field keep their default. <paramref name="pathPrefix"/> goes before the field names
+    /// in errors (<c>""</c> for the root).
     /// </summary>
-    public static RowAssembler<TRow> Create(IReadOnlyList<CcfField> fields, CcfSchemaOptions options)
+    public static RowAssembler<TRow> Create(IReadOnlyList<CcfField> fields, CcfSchemaOptions options, string pathPrefix)
     {
         if (typeof(TRow).IsInterface || typeof(TRow).IsAbstract)
         {
-            throw new InvalidOperationException($"Cannot decode into {typeof(TRow).Name}: it is not a concrete type.");
+            throw new CcfTypeMismatchException($"Cannot decode into {typeof(TRow).Name}: it is not a concrete type.", ParentPath(pathPrefix));
         }
 
-        var members = CcfTypeModel.GetMembers(typeof(TRow), options);
+        CcfMember[] members;
+        try
+        {
+            members = CcfTypeModel.GetMembers(typeof(TRow), options);
+        }
+        catch (CcfUnsupportedTypeException e)
+        {
+            throw new CcfTypeMismatchException($"Cannot decode into {typeof(TRow).Name}: {e.Message}.", ParentPath(pathPrefix), e);
+        }
+
         var assigners = new List<FieldAssigner<TRow>>();
         for (var i = 0; i < fields.Count; i++)
         {
@@ -331,7 +346,7 @@ internal sealed class RowAssembler<TRow>
                 continue;
             }
 
-            var reader = ReaderFactory.Create(member.ClrType, field, options);
+            var reader = ReaderFactory.Create(member.ClrType, field, options, pathPrefix + field.Name);
             var setter = BuildSetter(member.Property);
             var type = typeof(FieldAssigner<,>).MakeGenericType(typeof(TRow), member.ClrType);
             assigners.Add((FieldAssigner<TRow>)CcfBinding.CreateInstance(type, i, reader, setter));
@@ -339,6 +354,9 @@ internal sealed class RowAssembler<TRow>
 
         return new RowAssembler<TRow>(BuildFactory(), assigners.ToArray());
     }
+
+    /// <summary><c>"owner."</c> to <c>"owner"</c>; the root has no path.</summary>
+    private static string? ParentPath(string pathPrefix) => pathPrefix.Length == 0 ? null : pathPrefix[..^1];
 
     private static Delegate BuildSetter(PropertyInfo property)
     {
@@ -393,11 +411,11 @@ internal sealed class TypedRoot<TRow, T> : TypedRoot
 
     public TypedRoot(CcfSchema schema, CcfSchemaOptions options, bool collection)
     {
-        _assembler = RowAssembler<TRow>.Create(schema.Fields, options);
+        _assembler = RowAssembler<TRow>.Create(schema.Fields, options, string.Empty);
         _collection = collection;
         if (collection)
         {
-            _finish = ListConverter<T, TRow>.Create();
+            _finish = ListConverter<T, TRow>.Create(null);
         }
     }
 
@@ -407,7 +425,7 @@ internal sealed class TypedRoot<TRow, T> : TypedRoot
         {
             if (rows != 1)
             {
-                throw new InvalidOperationException($"Cannot decode {rows} rows into the single object type {typeof(T).Name}.");
+                throw new CcfTypeMismatchException($"Cannot decode {rows} rows into the single object type {typeof(T).Name}.");
             }
 
             return _assembler.Build(table, 0)!;

@@ -12,7 +12,7 @@ namespace Acanthus.Ccf.AspNetCore;
 /// (<see cref="SchemaOptions"/>), the minimal-API path like <c>ConfigureHttpJsonOptions</c>
 /// (<see cref="HttpSchemaOptions"/>). Different naming gives a different schema and a different id.
 /// </remarks>
-public interface ISchemaRegistry
+public interface ICcfSchemaRegistry
 {
     /// <summary>Naming rules and defaults of the MVC path (MVC <c>JsonOptions</c>); the default for the overloads without options.</summary>
     CcfSchemaOptions SchemaOptions { get; }

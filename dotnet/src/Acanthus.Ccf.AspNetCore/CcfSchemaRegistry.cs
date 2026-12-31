@@ -8,8 +8,8 @@ using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 namespace Acanthus.Ccf.AspNetCore;
 
-/// <summary>Thread-safe default <see cref="ISchemaRegistry"/>.</summary>
-public sealed class CcfSchemaRegistry : ISchemaRegistry
+/// <summary>Thread-safe default <see cref="ICcfSchemaRegistry"/>.</summary>
+public sealed class CcfSchemaRegistry : ICcfSchemaRegistry
 {
     private sealed record Entry(CcfSchema? Schema, string? Reason);
 

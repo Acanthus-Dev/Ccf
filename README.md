@@ -1,6 +1,6 @@
 # Acanthus
 
-[![CI](https://github.com/Acanthus-Dev/Ccf/actions/workflows/ci.yml/badge.svg)](https://github.com/Acanthus-Dev/Ccf/actions/workflows/ci.yml) [![NuGet](https://img.shields.io/nuget/vpre/Acanthus.Ccf.AspNetCore.svg)](https://www.nuget.org/packages/Acanthus.Ccf.AspNetCore) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4) ![status: 0.1 preview](https://img.shields.io/badge/status-0.1%20preview-orange)
+[![CI](https://github.com/Acanthus-Dev/Ccf/actions/workflows/ci.yml/badge.svg)](https://github.com/Acanthus-Dev/Ccf/actions/workflows/ci.yml) [![NuGet](https://img.shields.io/nuget/v/Acanthus.Ccf.AspNetCore.svg)](https://www.nuget.org/packages/Acanthus.Ccf.AspNetCore) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![.NET 10 and 11](https://img.shields.io/badge/.NET-10%20%7C%2011-512bd4) ![status: early release](https://img.shields.io/badge/status-early%20release-orange)
 
 **Large JSON lists repeat every property name in every row.** A list of 1,000 products sends `"category"`, `"brand"` and `"price"` 1,000 times each, and often the same few values too.
 
@@ -47,12 +47,12 @@ CCF sizes leave out the schema (207 to 438 bytes here), which a client fetches o
 
 ## Install
 
-The packages are previews, so `--prerelease` is needed. They target .NET 10.
+The packages target .NET 10 and .NET 11.
 
 ```bash
-dotnet add package Acanthus.Ccf.AspNetCore --prerelease   # server
-dotnet add package Acanthus.Ccf.Client --prerelease       # .NET client
-dotnet add package Acanthus.Ccf.Scalar --prerelease       # optional: read CCF in the Scalar API reference
+dotnet add package Acanthus.Ccf.AspNetCore   # server
+dotnet add package Acanthus.Ccf.Client       # .NET client
+dotnet add package Acanthus.Ccf.Scalar       # optional: read CCF in the Scalar API reference
 ```
 
 ## Server
@@ -144,13 +144,13 @@ CCF responses carry `Vary: Accept`, so caches that respect it keep the two versi
 | JSON fallback on the same endpoint | built in | it is JSON | your own setup | your own setup |
 | Browsers | needs a JavaScript decoder | built in | needs a JavaScript decoder | needs a JavaScript decoder |
 | Human-readable | no | yes, after decompression | no | no |
-| Maturity | preview | standard | mature, many languages | mature, many languages |
+| Maturity | early (0.1) | standard | mature, many languages | mature, many languages |
 
 **JSON + Brotli is the option to beat.** It needs no client library, so start there if you do not compress responses yet. CCF can be compressed too: see [enabling compression](docs/GUIDE.md#6-http-infrastructure). Choose MessagePack or Protobuf if you need many languages, small messages or RPC.
 
 ## Status
 
-**Preview (0.1).** The public API may still change before 1.0. The wire format is version 1 and [frozen](docs/VERSIONING.md). The .NET and TypeScript decoders pass the same [golden test vectors](test-vectors/README.md), and both are fuzz-tested.
+**Early release (0.1).** The public API may still change before 1.0, and the [changelog](CHANGELOG.md) lists every break. The wire format is version 1 and [frozen](docs/VERSIONING.md). The .NET and TypeScript decoders pass the same [golden test vectors](test-vectors/README.md), and both are fuzz-tested.
 
 | Package | What it is |
 | --- | --- |
@@ -162,7 +162,17 @@ CCF responses carry `Vary: Accept`, so caches that respect it keep the two versi
 
 ## Documentation
 
+Read it at **[acanthuslabs.org/ccf](https://acanthuslabs.org/ccf/)**, or here for the current branch:
+
 [Guide](docs/GUIDE.md) · [Benchmarks](docs/BENCHMARKS.md) · [Samples](dotnet/samples/README.md) · [Wire format specification](docs/SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [Metrics](docs/OBSERVABILITY.md) · [Versioning](docs/VERSIONING.md) · [Framework support](docs/FRAMEWORK-SUPPORT.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+
+## Contributors
+
+Thank you to everyone who has improved Acanthus:
+
+- [@Anilduz](https://github.com/Anilduz): field names in string encode errors ([#11](https://github.com/Acanthus-Dev/Ccf/pull/11))
+
+Want to help? Start with [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [open issues](https://github.com/Acanthus-Dev/Ccf/issues).
 
 ## License
 

@@ -4,9 +4,28 @@ All packages share one version and follow [SemVer](docs/VERSIONING.md). While th
 
 ## Unreleased
 
+## 0.1.0 (2026-12-31)
+
+The first release without a pre-release suffix: `dotnet add package` no longer needs `--prerelease`. The wire format is unchanged.
+
+### Changed (breaking)
+- The interface `ISchemaRegistry` is now `ICcfSchemaRegistry`, so that every public type carries the `Ccf` name. Its members are the same; replace the name where you inject it, for example to register schemas at startup.
+- `CcfClient` and `GetFromCcfAsync` no longer throw when CCF cannot fill your type but the request is safe to repeat: they log a warning and ask for JSON. A type that JSON cannot fill either now gives a `JsonException` instead of an `InvalidOperationException`.
+
+### Added
+- .NET 11: the NuGet packages target `net10.0` and `net11.0`.
+- `CcfTypeMismatchException`, thrown by `CcfDecoder.Decode<T>` when `T` cannot receive the schema. `Field` holds the full path of the field at fault, for example `items[].name`. It derives from `InvalidOperationException`, so existing `catch` blocks still work.
+- The documentation has a website, [acanthuslabs.org/ccf](https://acanthuslabs.org/ccf/), with new pages on clients and framework support.
+- `SECURITY.md`: how to report a vulnerability in private.
+
 ### Fixed
-- Encode errors about strings (unpaired surrogate, string limit) name the field at fault, so the server log shows which one made a response fall back to JSON. Thanks to [@Anilduz](https://github.com/Anilduz) ([#11](https://github.com/Acanthus-Dev/Ccf/pull/11)).
+- A `decimal` field read into a `double` property, or a `Guid` into a `string`, worked with JSON and failed as soon as the server offered CCF. The client now falls back to JSON.
+- Decoding into a type with a custom `JsonConverter` let an internal exception type escape. It is now a `CcfTypeMismatchException`.
+- Encode errors about strings (unpaired surrogate, string limit) name the field at fault, so the server log shows which one made a response fall back to JSON ([#11](https://github.com/Acanthus-Dev/Ccf/pull/11)).
 - String and delta-overflow errors give the full path of fields inside objects and lists, for example `owner.name`, `items[].name` or `tags[]`.
+
+### Contributors
+- [@Anilduz](https://github.com/Anilduz) made the first community contribution to the project, the field names in string encode errors ([#11](https://github.com/Acanthus-Dev/Ccf/pull/11), fixing [#4](https://github.com/Acanthus-Dev/Ccf/issues/4)). Thank you!
 
 ## 0.1.0-preview.3 (2026-12-23)
 
