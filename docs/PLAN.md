@@ -163,6 +163,10 @@ _Exit check passed (2026-10-20): .NET and TypeScript decoders both pass all 15 v
 - [ ] Swift package (iOS) decoder + client, validated against `test-vectors/`.
 - [ ] Kotlin library (Android) decoder + client, validated against `test-vectors/`.
 
+## Future — Proposals (not approved, do not start)
+
+- Direct queries, database rows straight to CCF: `docs/UPCOMING.md`. Needs the owner's answers there first.
+
 ## Open questions
 
 Ambiguities found before phase 0 were resolved by the project owner and recorded as SPEC §14 (clarifications v1.0.1). Add new questions here as they come up, with the phase and the SPEC section they concern.
