@@ -27,7 +27,7 @@ internal sealed class CcfOkResult<T> : IResult
     public async Task ExecuteAsync(HttpContext httpContext)
     {
         var services = httpContext.RequestServices;
-        var registry = services.GetRequiredService<ISchemaRegistry>();
+        var registry = services.GetRequiredService<ICcfSchemaRegistry>();
         var path = services.GetRequiredService<CcfPaths>().Http;
 
         if (_value is null)

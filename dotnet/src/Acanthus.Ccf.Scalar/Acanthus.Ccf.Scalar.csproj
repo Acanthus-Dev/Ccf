@@ -10,7 +10,8 @@
     <ProjectReference Include="..\Acanthus.Ccf.AspNetCore\Acanthus.Ccf.AspNetCore.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.13" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.13" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" Condition="'$(TargetFramework)' == 'net11.0'" />
     <!-- Scalar 2.x: tested with 2.18.2 (the floor, what CI restores) and 2.21.0. The script relies on Scalar's customFetch and JavaScript-configuration options; a Scalar 3.0 needs a new release of this package. -->
     <PackageReference Include="Scalar.AspNetCore" Version="[2.18.2,3.0.0)" />
   </ItemGroup>

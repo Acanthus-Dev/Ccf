@@ -31,11 +31,11 @@ public static class CcfServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<CcfOptions>, CcfOptionsValidator>());
         builder.ValidateOnStart();
 
-        services.TryAddSingleton<ISchemaRegistry, CcfSchemaRegistry>();
+        services.TryAddSingleton<ICcfSchemaRegistry, CcfSchemaRegistry>();
         services.TryAddSingleton<CcfPaths>();
         services.TryAddSingleton(sp => sp.GetRequiredService<CcfPaths>().Mvc.Encoder);
         services.TryAddSingleton(sp => new CcfOutputFormatter(
-            sp.GetRequiredService<ISchemaRegistry>(),
+            sp.GetRequiredService<ICcfSchemaRegistry>(),
             sp.GetRequiredService<CcfPaths>(),
             sp.GetRequiredService<IOptions<CcfOptions>>(),
             sp.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>()));
@@ -76,7 +76,7 @@ internal sealed class CcfMvcOptionsSetup : IConfigureOptions<MvcOptions>
         public bool IsReusable => true;
 
         public Microsoft.AspNetCore.Mvc.Filters.IFilterMetadata CreateInstance(IServiceProvider serviceProvider) =>
-            new CcfVaryResultFilter(serviceProvider.GetRequiredService<ISchemaRegistry>());
+            new CcfVaryResultFilter(serviceProvider.GetRequiredService<ICcfSchemaRegistry>());
     }
 }
 
@@ -96,11 +96,11 @@ internal sealed class CcfStartupFilter : IStartupFilter
 
     private readonly IOptions<CcfOptions> _options;
     private readonly IHostEnvironment _environment;
-    private readonly ISchemaRegistry _registry;
+    private readonly ICcfSchemaRegistry _registry;
     private readonly Microsoft.Extensions.Logging.ILoggerFactory _loggerFactory;
 
     public CcfStartupFilter(
-        IOptions<CcfOptions> options, IHostEnvironment environment, ISchemaRegistry registry, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory)
+        IOptions<CcfOptions> options, IHostEnvironment environment, ICcfSchemaRegistry registry, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory)
     {
         _options = options;
         _environment = environment;

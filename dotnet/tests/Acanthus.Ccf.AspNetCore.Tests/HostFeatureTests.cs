@@ -493,7 +493,7 @@ public class NamingPerPathTests
         using var json = JsonDocument.Parse(await (await host.GetAsync("/min/products/1001")).Content.ReadAsStringAsync());
         Assert.True(json.RootElement.TryGetProperty("Name", out _));
 
-        var registry = host.Services.GetRequiredService<ISchemaRegistry>();
+        var registry = host.Services.GetRequiredService<ICcfSchemaRegistry>();
         Assert.Equal(2, registry.Schemas.Count(s => s.Name == "Product"));
     }
 

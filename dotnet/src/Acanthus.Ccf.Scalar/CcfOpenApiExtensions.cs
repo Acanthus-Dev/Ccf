@@ -38,7 +38,7 @@ public static class CcfOpenApiExtensions
 
         options.AddOperationTransformer((operation, context, _) =>
         {
-            var registry = context.ApplicationServices.GetRequiredService<ISchemaRegistry>();
+            var registry = context.ApplicationServices.GetRequiredService<ICcfSchemaRegistry>();
             var prefix = context.ApplicationServices.GetRequiredService<IOptions<CcfOptions>>().Value.SchemaPathPrefix.TrimEnd('/');
             var schemaOptions = context.Description.ActionDescriptor is ControllerActionDescriptor
                 ? registry.SchemaOptions

@@ -23,7 +23,7 @@ internal sealed class CcfPath
 /// </summary>
 internal sealed class CcfPaths
 {
-    public CcfPaths(ISchemaRegistry registry, IOptions<CcfOptions> options)
+    public CcfPaths(ICcfSchemaRegistry registry, IOptions<CcfOptions> options)
     {
         var threshold = options.Value.DictionaryThreshold;
         Mvc = new CcfPath(registry.SchemaOptions, new CcfEncoder(registry.SchemaOptions, threshold));

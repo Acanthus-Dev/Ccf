@@ -39,7 +39,7 @@ public static class SampleApp
         // (several instances behind a load balancer). `Sample:PreRegisterSchemas=false` turns it off for tests.
         if (app.Configuration.GetValue("Sample:PreRegisterSchemas", true))
         {
-            var registry = app.Services.GetRequiredService<ISchemaRegistry>();
+            var registry = app.Services.GetRequiredService<ICcfSchemaRegistry>();
             registry.Register<List<Product>>();
             registry.Register<List<Order>>();
             registry.Register<List<AllTypes>>();

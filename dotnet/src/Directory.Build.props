@@ -2,6 +2,8 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
   <!-- Shared NuGet metadata of the packages under src/. Versioning policy: docs/VERSIONING.md. -->
   <PropertyGroup>
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <VersionPrefix>0.1.0</VersionPrefix>
     <Authors>SamuraiKenshin</Authors>
     <PackageProjectUrl>https://github.com/Acanthus-Dev/Ccf</PackageProjectUrl>
