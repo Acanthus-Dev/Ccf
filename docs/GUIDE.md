@@ -7,11 +7,13 @@ CCF is an optimisation, never a dependency. JSON remains the default; a client g
 - Measure first. CCF pays off on tables whose columns repeat, are numeric or are small ([benchmarks](BENCHMARKS.md): dictionary-mode decode 1.9x–5.8x faster than System.Text.Json source-gen in .NET across the four 500 and 5,000-row sets, and 11%–13% of the raw JSON size on repetitive data). It does **not** help payloads dominated by long, mostly unique strings ([when not to use CCF](BENCHMARKS.md#when-not-to-use-ccf)): compress CCF responses there, or keep those endpoints on JSON.
 - Packages (MIT license): NuGet `Acanthus.Ccf.AspNetCore` on the server (it brings `Acanthus.Ccf.Core`), `Acanthus.Ccf.Client` for .NET callers, npm `@acanthus/ccf-client` for browsers and Node 20+ (and `@acanthus/ccf-typegen` for generated types). Namespaces match the package names (`using Acanthus.Ccf.AspNetCore;`; the core types are in `Acanthus.Ccf`). The NuGet packages need .NET 10 or .NET 11; see [framework support](FRAMEWORK-SUPPORT.md).
 
-## 2. Enable it
+Install the server package:
 
 ```bash
 dotnet add package Acanthus.Ccf.AspNetCore
 ```
+
+## 2. Enable it
 
 ```csharp
 builder.Services.AddControllers();
