@@ -144,23 +144,58 @@ public class ClientStubTests
         Assert.Equal(HttpStatusCode.ServiceUnavailable, ex.StatusCode);
     }
 
-    // ---- what is not a ccf error ------------------------------------------------------------------------
+    // ---- a target type that cannot receive the schema -----------------------------------------------------
+
+    public sealed class DoublePrice
+    {
+        public string Name { get; set; } = "";
+        public double Price { get; set; } // the schema says decimal: fine in JSON, not in CCF
+    }
 
     public sealed class WrongShape
     {
-        public int Name { get; set; } // the schema says string
+        public int Name { get; set; } // the schema says string, and so does the JSON
     }
 
     [Fact]
-    public async Task A_target_type_that_cannot_receive_the_schema_is_a_usage_error_and_is_not_retried()
+    public async Task A_target_type_that_only_json_can_fill_is_read_from_the_json_retry()
+    {
+        var handler = new StubHandler(r => Server(r, ProductsPayload, ProductSchema));
+        var logger = new CapturingLogger<CcfClient>();
+        var client = new CcfClient(Http(handler), logger: logger);
+
+        var products = await client.GetAsync<List<DoublePrice>>("/products");
+
+        Assert.Equal(1.5, products!.Single().Price);
+        Assert.Equal(2, handler.Seen.Count(s => !IsSchema(s.Request)));
+        Assert.Contains(logger.Entries, e => e.Message.Contains("'price'", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_target_type_that_json_cannot_fill_either_surfaces_the_json_error()
     {
         var handler = new StubHandler(r => Server(r, ProductsPayload, ProductSchema));
         var client = new CcfClient(Http(handler));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => client.GetAsync<List<WrongShape>>("/products"));
+        await Assert.ThrowsAsync<JsonException>(() => client.GetAsync<List<WrongShape>>("/products"));
 
+        Assert.Equal(2, handler.Seen.Count(s => !IsSchema(s.Request)));
+    }
+
+    [Fact]
+    public async Task A_type_mismatch_on_an_unsafe_method_surfaces_without_a_retry()
+    {
+        var handler = new StubHandler(r => Server(r, ProductsPayload, ProductSchema));
+        var client = new CcfClient(Http(handler));
+
+        var ex = await Assert.ThrowsAsync<CcfTypeMismatchException>(() =>
+            client.SendAsync<List<DoublePrice>>(new HttpRequestMessage(HttpMethod.Post, "/products")));
+
+        Assert.Equal("price", ex.Field);
         Assert.Single(handler.Seen, s => !IsSchema(s.Request));
     }
+
+    // ---- what is not a ccf error ------------------------------------------------------------------------
 
     [Fact]
     public async Task An_unexpected_content_type_goes_down_the_json_path_without_a_ccf_attempt_or_a_retry()

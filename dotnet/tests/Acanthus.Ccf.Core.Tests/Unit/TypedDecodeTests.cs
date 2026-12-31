@@ -118,7 +118,7 @@ public class TypedDecodeTests
         Assert.Equal("a", CcfDecoder.Decode<SRow>(one, schema).S);
 
         var (_, two) = TwoStrings();
-        Assert.Throws<InvalidOperationException>(() => CcfDecoder.Decode<SRow>(two, schema));
+        Assert.Null(Assert.Throws<CcfTypeMismatchException>(() => CcfDecoder.Decode<SRow>(two, schema)).Field);
     }
 
     // ---- property matching (ARCHITECTURE §6.2) ----------------------------------------------------------
@@ -257,11 +257,13 @@ public class TypedDecodeTests
     }
 
     [Fact]
-    public void Enum_member_unknown_to_the_clr_type_is_a_usage_error_not_a_format_error()
+    public void Enum_member_unknown_to_the_clr_type_is_a_type_mismatch_not_a_format_error()
     {
         var schema = S("""{"name":"k","type":"enum","values":["A","Newer"]}""");
         var payload = new PayloadBuilder(schema, 1).Block(0, 0b1).ToArray();
-        Assert.Throws<InvalidOperationException>(() => CcfDecoder.Decode<List<WithEnum>>(payload, schema));
+        var ex = Assert.Throws<CcfTypeMismatchException>(() => CcfDecoder.Decode<List<WithEnum>>(payload, schema));
+        Assert.Equal("k", ex.Field);
+        Assert.Contains("Newer", ex.Message);
         var fine = new PayloadBuilder(schema, 1).Block(0, 0b0).ToArray();
         Assert.Equal(Known.A, CcfDecoder.Decode<List<WithEnum>>(fine, schema).Single().K);
     }
@@ -319,19 +321,71 @@ public class TypedDecodeTests
         Assert.Null(row.Absent);
     }
 
-    // ---- usage errors ----------------------------------------------------------------------------------
+    // ---- target types that cannot receive the schema ---------------------------------------------------
 
     public sealed class WrongType { public int S { get; set; } }
 
     public abstract class AbstractRow { public string S { get; set; } = ""; }
 
     [Fact]
-    public void Incompatible_or_abstract_targets_are_usage_errors_not_format_errors()
+    public void Incompatible_or_abstract_targets_are_type_mismatches_not_format_errors()
     {
         var (schema, payload) = TwoStrings();
-        Assert.Throws<InvalidOperationException>(() => CcfDecoder.Decode<List<WrongType>>(payload, schema));
-        Assert.Throws<InvalidOperationException>(() => CcfDecoder.Decode<List<AbstractRow>>(payload, schema));
-        Assert.Throws<InvalidOperationException>(() => CcfDecoder.Decode<List<IDisposable>>(payload, schema));
+        Assert.Equal("s", Assert.Throws<CcfTypeMismatchException>(() => CcfDecoder.Decode<List<WrongType>>(payload, schema)).Field);
+        Assert.Null(Assert.Throws<CcfTypeMismatchException>(() => CcfDecoder.Decode<List<AbstractRow>>(payload, schema)).Field);
+        Assert.Null(Assert.Throws<CcfTypeMismatchException>(() => CcfDecoder.Decode<List<IDisposable>>(payload, schema)).Field);
+    }
+
+    [Fact]
+    public void A_type_mismatch_can_still_be_caught_as_an_invalid_operation()
+    {
+        var (schema, payload) = TwoStrings();
+        Assert.ThrowsAny<InvalidOperationException>(() => CcfDecoder.Decode<List<WrongType>>(payload, schema));
+    }
+
+    public sealed class Owner { public int Name { get; set; } }
+
+    public sealed class WrongInObject { public Owner? Owner { get; set; } }
+
+    public sealed class WrongInList { public List<Owner> Items { get; set; } = new(); }
+
+    public sealed class WrongScalarList { public List<int> Tags { get; set; } = new(); }
+
+    [Theory]
+    [InlineData(typeof(List<WrongInObject>), """{"name":"owner","type":"object","fields":[{"name":"name","type":"string"}]}""", "owner.name")]
+    [InlineData(typeof(List<WrongInList>), """{"name":"items","type":"list","fields":[{"name":"name","type":"string"}]}""", "items[].name")]
+    [InlineData(typeof(List<WrongScalarList>), """{"name":"tags","type":"list","fields":[{"name":"$value","type":"string"}]}""", "tags[]")]
+    public void A_type_mismatch_names_the_full_path_of_a_nested_field(Type target, string field, string path)
+    {
+        var schema = S(field);
+        // The target type is checked before the payload is read, so an empty payload is enough.
+        var decode = new Func<CcfSchema, object>(DecodeNothing<object>).Method.GetGenericMethodDefinition().MakeGenericMethod(target);
+        var ex = Assert.IsType<CcfTypeMismatchException>(
+            Assert.Throws<System.Reflection.TargetInvocationException>(() => decode.Invoke(null, new object[] { schema })).InnerException);
+        Assert.Equal(path, ex.Field);
+        Assert.Contains($"'{path}'", ex.Message);
+    }
+
+    private static object DecodeNothing<T>(CcfSchema schema) => CcfDecoder.Decode<T>(ReadOnlySpan<byte>.Empty, schema)!;
+
+    public sealed class WithConverter
+    {
+        [System.Text.Json.Serialization.JsonConverter(typeof(UpperCase))]
+        public string S { get; set; } = "";
+    }
+
+    public sealed class UpperCase : System.Text.Json.Serialization.JsonConverter<string>
+    {
+        public override string? Read(ref System.Text.Json.Utf8JsonReader reader, Type type, System.Text.Json.JsonSerializerOptions options) => reader.GetString()?.ToUpperInvariant();
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, string value, System.Text.Json.JsonSerializerOptions options) => writer.WriteStringValue(value);
+    }
+
+    [Fact]
+    public void A_target_with_a_custom_json_converter_is_a_type_mismatch()
+    {
+        var (schema, payload) = TwoStrings();
+        Assert.Contains("custom JsonConverter", Assert.Throws<CcfTypeMismatchException>(() => CcfDecoder.Decode<List<WithConverter>>(payload, schema)).Message);
     }
 
     [Fact]

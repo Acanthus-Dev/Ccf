@@ -49,8 +49,8 @@ public sealed class CcfClient
 
     /// <summary>
     /// GETs <paramref name="requestUri"/> and deserializes the body into <typeparamref name="T"/>, as CCF when the
-    /// server serves it and as JSON otherwise. A failed CCF response (malformed payload, schema unavailable) is
-    /// retried once as JSON.
+    /// server serves it and as JSON otherwise. A failed CCF response (malformed payload, schema unavailable, or a
+    /// <typeparamref name="T"/> that CCF cannot fill) is retried once as JSON.
     /// </summary>
     /// <exception cref="HttpRequestException">The server answered with an error status.</exception>
     public Task<T?> GetAsync<T>(string? requestUri, CancellationToken cancellationToken = default) =>
@@ -88,7 +88,7 @@ public sealed class CcfClient
             var schema = await GetSchemaAsync(id, origin, cancellationToken).ConfigureAwait(false);
             return CcfDecoder.Decode<T>(payload, schema, _schemaOptions, _options.Limits);
         }
-        catch (Exception e) when (e is CcfFormatException or CcfSchemaFetchException)
+        catch (Exception e) when (e is CcfFormatException or CcfSchemaFetchException or CcfTypeMismatchException)
         {
             if (retry is null)
             {
